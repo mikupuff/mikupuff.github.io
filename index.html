@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Joey Martino</title>
+<meta name="description" content="Games and tools by Joey Martino, computer science at UW–Madison.">
+<meta property="og:title" content="Joey Martino">
+<meta property="og:description" content="Games and tools, front end to back end.">
+<meta name="theme-color" content="#000000">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23000'/%3E%3Crect x='3' y='6' width='8' height='7' fill='none' stroke='%23fff'/%3E%3Crect x='8' y='2' width='2' height='4' fill='%23fff'/%3E%3Crect x='5' y='10' width='1' height='1' fill='%23fff'/%3E%3Crect x='7' y='9' width='1' height='2' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root { --scene: 290px; --line: #262626; --mid: #8c8c8c; --low: #565656; --txt: #c8c8c8; }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%; background: #000; color: #fff;
+    font-family: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace; font-size: 14px;
+    -webkit-font-smoothing: antialiased; overflow: hidden;
+  }
+  ::selection { background: #fff; color: #000; }
+  a { color: #fff; text-decoration: none; }
+  #scene { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; touch-action: none; }
+
+  .ui {
+    position: fixed; inset: 0; z-index: 1; overflow-y: auto;
+    padding: 34px 44px var(--scene);
+    display: flex; flex-direction: column;
+    pointer-events: none;
+    -webkit-mask-image: linear-gradient(#000 calc(100% - var(--scene) - 10px), transparent calc(100% - var(--scene) + 24px));
+            mask-image: linear-gradient(#000 calc(100% - var(--scene) - 10px), transparent calc(100% - var(--scene) + 24px));
+  }
+  .ui > * { pointer-events: auto; }
+
+  /* header */
+  header { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; flex-wrap: wrap; }
+  .name { font-size: 15px; font-weight: 500; letter-spacing: .32em; margin: 0; }
+  .sub { color: var(--mid); margin: 6px 0 0; letter-spacing: .03em; }
+  .status { color: var(--mid); margin: 10px 0 0; font-size: 12px; display: flex; align-items: center; gap: 8px; }
+  .status i { width: 6px; height: 6px; background: #fff; border-radius: 50%; animation: pulse 2.4s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .25; } }
+  .links { display: flex; gap: 22px; padding-top: 1px; }
+  .links a { color: var(--mid); transition: color .15s; }
+  .links a:hover, .links a:focus-visible { color: #fff; }
+  .links a span { color: var(--low); }
+
+  /* main */
+  main {
+    flex: 1; padding: 34px 0 14px; pointer-events: none;
+    display: grid; grid-template-columns: auto minmax(0, 520px);
+    grid-template-areas: "lead detail" "cards detail";
+    align-content: center; gap: 30px 56px;
+  }
+  main > * { pointer-events: auto; }
+  .lead { grid-area: lead; font-size: clamp(22px, 3vw, 34px); font-weight: 400; line-height: 1.28; letter-spacing: -.01em; margin: 0; align-self: end; }
+  .caret { display: inline-block; width: .5em; height: .95em; background: #fff; vertical-align: -0.12em; margin-left: .12em; animation: blink 1.05s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  .cards { grid-area: cards; display: flex; gap: 14px; align-self: start; }
+  .card {
+    all: unset; box-sizing: border-box; cursor: pointer; position: relative;
+    width: 232px; padding: 14px 16px 16px;
+    background: #000; border: 1px solid var(--line);
+    display: flex; flex-direction: column; gap: 8px;
+    transition: border-color .2s, transform .2s, box-shadow .2s;
+  }
+  .card:hover { border-color: #5a5a5a; transform: translateY(-3px); }
+  .card:focus-visible { outline: 1px dashed #fff; outline-offset: 4px; }
+  .card[aria-selected="true"] { border-color: #fff; box-shadow: 0 0 0 1px #fff, 0 10px 40px -12px rgba(255,255,255,.25); }
+  .card .num { display: flex; justify-content: space-between; color: var(--low); font-size: 11px; letter-spacing: .08em; }
+  .logo { width: 104px; height: 104px; align-self: center; margin: 6px 0 8px; transition: transform .2s; }
+  .logo:hover { transform: scale(1.06); }
+  .cn { font-weight: 500; letter-spacing: .1em; font-size: 13px; }
+  .ck { color: var(--mid); font-size: 12px; }
+  .card::after {
+    content: ""; position: absolute; left: 16px; right: 16px; bottom: 0; height: 2px; background: #fff;
+    transform: scaleX(0); transform-origin: left; transition: transform .35s cubic-bezier(.2,.8,.2,1);
+  }
+  .card[aria-selected="true"]::after { transform: scaleX(1); }
+
+  /* detail panel */
+  .detail { grid-area: detail; align-self: center; border-left: 1px solid var(--line); padding-left: 36px; min-height: 200px; }
+  .detail .in { animation: swap .45s cubic-bezier(.2,.8,.2,1); }
+  @keyframes swap { from { opacity: 0; transform: translateY(8px); } }
+  .detail h2 { font-size: 17px; font-weight: 500; letter-spacing: .14em; margin: 0; }
+  .meta { color: var(--low); font-size: 12px; margin: 6px 0 14px; display: flex; gap: 10px; flex-wrap: wrap; }
+  .meta .live { color: var(--mid); display: inline-flex; align-items: center; gap: 6px; }
+  .meta .live::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: #fff; animation: pulse 2.4s ease-in-out infinite; }
+  .detail p { margin: 0 0 12px; color: var(--txt); line-height: 1.65; }
+  .points { list-style: none; margin: 0 0 16px; padding: 0; }
+  .points li { color: var(--mid); line-height: 1.55; margin: 0 0 6px; padding-left: 20px; position: relative; font-size: 13px; }
+  .points li::before { content: "—"; position: absolute; left: 0; color: var(--low); }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 20px; }
+  .tags span { font-size: 11px; color: var(--mid); border: 1px solid var(--line); padding: 2px 8px; letter-spacing: .04em; }
+  .acts { display: flex; gap: 10px; flex-wrap: wrap; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px; font-size: 13px; letter-spacing: .06em;
+    padding: 9px 16px; border: 1px solid #fff; transition: background .15s, color .15s;
+  }
+  .btn:hover, .btn:focus-visible { background: #fff; color: #000; outline: none; }
+  .btn.primary { background: #fff; color: #000; }
+  .btn.primary:hover, .btn.primary:focus-visible { background: #000; color: #fff; }
+  .btn.ghost { border-color: #444; color: var(--txt); }
+
+  /* scene labels */
+  #heat {
+    position: fixed; z-index: 1; color: var(--mid); font-size: 11px; letter-spacing: .14em;
+    font-variant-numeric: tabular-nums; pointer-events: none; white-space: nowrap; transform: translateY(-100%);
+  }
+  #heat b { color: #fff; font-weight: 500; }
+  #grab {
+    position: fixed; z-index: 1; pointer-events: none; color: var(--mid); font-size: 11px; letter-spacing: .12em;
+    transform: translate(-50%, -100%); text-align: center; opacity: 0; transition: opacity .6s;
+  }
+  #grab.on { opacity: 1; }
+  #grab span { display: block; animation: nudge 1.4s ease-in-out infinite; }
+  @keyframes nudge { 50% { transform: translateY(4px); } }
+  footer {
+    position: fixed; left: 0; right: 0; bottom: 0; height: 30px; z-index: 1; padding: 0 44px;
+    display: flex; align-items: center; justify-content: space-between;
+    color: #3e3e3e; font-size: 11px; letter-spacing: .08em; pointer-events: none;
+  }
+  footer a { color: #5a5a5a; pointer-events: auto; }
+  footer a:hover { color: #fff; }
+  .fed { color: #5a5a5a; margin-left: 12px; }
+  .sound { all: unset; cursor: pointer; color: #5a5a5a; pointer-events: auto; }
+  .sound:hover, .sound:focus-visible { color: #fff; }
+  .sound[aria-pressed="true"] { color: #bdbdbd; }
+
+  /* intro */
+  .rise { animation: rise .8s cubic-bezier(.2,.8,.2,1) both; animation-delay: var(--d, 0s); }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+
+  @media (max-width: 1080px) {
+    main { display: flex; flex-direction: column; justify-content: center; }
+    .detail { border-left: 0; padding-left: 0; min-height: 0; }
+  }
+  @media (max-width: 700px) {
+    :root { --scene: 220px; }
+    .ui { padding: 24px 20px var(--scene); }
+    .cards { gap: 10px; }
+    .card { width: calc(50% - 5px); padding: 12px; }
+    .logo { width: 72px; height: 72px; }
+    footer { padding: 0 20px; }
+    footer .made { display: none; }
+  }
+  @media (max-height: 700px) and (min-width: 701px) { :root { --scene: 240px; } }
+  @media (prefers-reduced-motion: reduce) {
+    .rise, .detail .in { animation: none; }
+    .caret, .status i, .meta .live::before, #grab span { animation: none; }
+  }
+</style>
+</head>
+<body>
+<canvas id="scene" aria-hidden="true"></canvas>
+<div id="heat">FIREBOX <b id="deg">0000°</b></div>
+<div id="grab">grab some coal<span>↓</span></div>
+
+<div class="ui">
+  <header class="rise">
+    <div>
+      <p class="name">JOEY MARTINO</p>
+      <p class="sub">computer science · uw–madison · dec 2026</p>
+      <p class="status"><i></i>open to software, ui &amp; game dev roles</p>
+    </div>
+    <nav class="links" aria-label="Contact">
+      <a href="https://github.com/mikupuff">github <span>↗</span></a>
+      <a href="https://www.linkedin.com/in/joseph-martino-2299442a7">linkedin <span>↗</span></a>
+      <a href="mailto:josephmartino319@gmail.com">email <span>↗</span></a>
+    </nav>
+  </header>
+
+  <main>
+    <h1 class="lead rise" style="--d:.12s">I build games and tools,<br>front end to back end.<span class="caret"></span></h1>
+    <div class="cards rise" style="--d:.24s" role="tablist" aria-label="Projects">
+      <button class="card" role="tab" id="tab-qwillion" aria-controls="detail" aria-label="Qwillion, daily web game" data-id="qwillion" data-src="img/qwilfish.png" data-grid="30"><span class="num"><span>01</span><span>2026</span></span><canvas class="logo"></canvas><span class="cn">QWILLION</span><span class="ck">daily web game</span></button>
+      <button class="card" role="tab" id="tab-life" aria-controls="detail" aria-label="Commander Life, iPhone app" data-id="life" data-src="img/icon-512.png" data-grid="36"><span class="num"><span>02</span><span>2026</span></span><canvas class="logo"></canvas><span class="cn">COMMANDER LIFE</span><span class="ck">iphone app</span></button>
+    </div>
+    <section class="detail rise" style="--d:.36s" id="detail" role="tabpanel" aria-live="polite"></section>
+  </main>
+</div>
+
+<footer>
+  <span>© 2026 joey martino <span id="fed" class="fed"></span></span>
+  <span><button id="sound" class="sound" aria-pressed="false">sound off</button><span class="made"> · hand-built with canvas &amp; vanilla js · <a href="https://github.com/mikupuff/mikupuff.github.io">source ↗</a></span></span>
+</footer>
+
+<script>
+const PROJECTS = {
+  qwillion: {
+    title: "QWILLION",
+    meta: ["solo project", "2026", "live"],
+    text: "A daily Pokémon trivia route. Answer six questions to catch a team of six, then see how everyone else answered.",
+    points: [
+      "A new route unlocks at midnight for every player at once. The API won't serve it early.",
+      "I wrote a puzzle builder to make and publish each day's route, from my laptop or my phone.",
+      "Catch rarity is tuned from real popularity data. Answers and logins are rate-limited.",
+    ],
+    tags: ["JavaScript", "HTML/CSS", "Cloudflare Workers", "D1 · SQL", "Node.js"],
+    links: [["▶ play today's route", "https://mikupuff.github.io/Qwillion/", "primary"], ["view code ↗", "https://github.com/mikupuff/Qwillion", "ghost"]],
+  },
+  life: {
+    title: "COMMANDER LIFE",
+    meta: ["solo project", "2026", "live"],
+    text: "A life counter for Magic: The Gathering Commander games, built to live on an iPhone home screen.",
+    points: [
+      "Tracks life, commander damage and poison for 2–4 players. Commander damage changes life too.",
+      "Installs like a native app and works offline with a service worker.",
+      "Keeps the screen awake, saves every game automatically and tracks win streaks.",
+    ],
+    tags: ["JavaScript", "HTML/CSS", "PWA", "Service Worker"],
+    links: [["▶ open the app", "https://mikupuff.github.io/LifeCounter/", "primary"], ["view code ↗", "https://github.com/mikupuff/LifeCounter", "ghost"]],
+  },
+};
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ---------------- project cards ---------------- */
+const detail = document.getElementById("detail");
+const cards = [...document.querySelectorAll(".card")];
+function select(card, focus) {
+  cards.forEach(c => { const on = c === card; c.setAttribute("aria-selected", on); c.tabIndex = on ? 0 : -1; });
+  detail.setAttribute("aria-labelledby", card.id);
+  const p = PROJECTS[card.dataset.id];
+  detail.innerHTML = `<div class="in">
+    <h2>${p.title}</h2>
+    <div class="meta">${p.meta.map(m => m === "live" ? `<span class="live">live</span>` : `<span>${m}</span>`).join("<span>·</span>")}</div>
+    <p>${p.text}</p>
+    <ul class="points">${p.points.map(x => `<li>${x}</li>`).join("")}</ul>
+    <div class="tags">${p.tags.map(x => `<span>${x}</span>`).join("")}</div>
+    <div class="acts">${p.links.map(([t, h, c]) => `<a class="btn ${c}" href="${h}">${t}</a>`).join("")}</div>
+  </div>`;
+  if (focus) card.focus();
+  card.logo && card.logo.burst(2.5);
+}
+cards.forEach((c, i) => {
+  c.addEventListener("click", () => select(c));
+  c.addEventListener("keydown", e => {
+    const d = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+    if (d) { e.preventDefault(); select(cards[(i + d + cards.length) % cards.length], true); }
+  });
+});
+
+/* particle logos: every lit pixel of the source sprite becomes a dot on a spring */
+function makeLogo(card) {
+  const G = +card.dataset.grid || 40;
+  const cv = card.querySelector(".logo"), ctx = cv.getContext("2d");
+  const dots = [];
+  const logo = { dots, hover: 0, burst(k) { if (reduceMotion) return; for (const d of dots) { const a = Math.random() * 6.3; d.vx += Math.cos(a) * k; d.vy += Math.sin(a) * k; } } };
+  card.logo = logo;
+  const off = document.createElement("canvas"); off.width = off.height = G;
+  const octx = off.getContext("2d", { willReadFrequently: true });
+  const img = new Image();
+  img.onload = () => {
+    // crop to the sprite's bounds, then read one pixel from the centre of each grid cell
+    const full = document.createElement("canvas"); full.width = img.width; full.height = img.height;
+    const fctx = full.getContext("2d", { willReadFrequently: true }); fctx.drawImage(img, 0, 0);
+    let a;
+    try { a = fctx.getImageData(0, 0, img.width, img.height).data; } catch { return; }
+    let x0 = img.width, y0 = img.height, x1 = 0, y1 = 0;
+    for (let y = 0; y < img.height; y++) for (let x = 0; x < img.width; x++)
+      if (a[(y * img.width + x) * 4 + 3] > 20) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    const side = Math.max(x1 - x0, y1 - y0) * 1.06, ox = (x0 + x1) / 2 - side / 2, oy = (y0 + y1) / 2 - side / 2;
+    const isIcon = card.dataset.src.includes("icon");
+    for (let gy = 0; gy < G; gy++) for (let gx = 0; gx < G; gx++) {
+      const sx = Math.floor(ox + (gx + .5) * side / G), sy = Math.floor(oy + (gy + .5) * side / G);
+      if (sx < 0 || sy < 0 || sx >= img.width || sy >= img.height) continue;
+      const i = (sy * img.width + sx) * 4;
+      if (a[i + 3] < 128) continue;
+      const lum = (0.3 * a[i] + 0.59 * a[i + 1] + 0.11 * a[i + 2]) / 255;
+      if (isIcon && lum < 0.08) continue;           // drop the icon's black frame
+      // start scattered so the logo assembles on load
+      dots.push({ hx: gx, hy: gy, x: reduceMotion ? gx : Math.random() * G, y: reduceMotion ? gy : Math.random() * G, vx: 0, vy: 0, b: 0.28 + 0.72 * lum });
+    }
+  };
+  img.src = card.dataset.src;
+  // click the logo: its dots fly down the chimney, burn, and the logo rebuilds itself
+  cv.title = "click to feed it to the furnace";
+  cv.addEventListener("click", () => logo.feed());
+  logo.feed = () => {
+    if (logo.gone || !dots.length || typeof P === "undefined") return;
+    const r = cv.getBoundingClientRect(), s = r.width / G;
+    const batch = ++batchId;
+    for (const d of dots) {
+      const x = r.left + (d.x + .5) * s, y = r.top + (d.y + .5) * s;
+      // a curved path that ends just above the belt, then they drop onto it and ride into the fire
+      const ex = beltX0 + 40 + Math.random() * Math.max(40, (beltX1 - beltX0) * 0.55), ey = beltY - 24 - Math.random() * 16;
+      P.push({ x, y, s: FEED, sx: x, sy: y, ex, ey, kx: (x + ex) / 2, ky: Math.min(y, ey) - 90 - Math.random() * 60,
+        u: -Math.random() * 0.35, du: 1 / (70 + Math.random() * 30), b: d.b, r: 1.8, user: true, batch, vx: 0, vy: 0 });
+    }
+    logo.gone = true; logo.goneT = 0;
+  };
+  card.addEventListener("pointerenter", () => logo.hover = 1);
+  card.addEventListener("pointerleave", () => logo.hover = 0);
+  logo.step = () => {
+    if (logo.gone) {
+      if (++logo.goneT < 200) return;
+      // rebuild from scattered dots
+      for (const d of dots) { d.x = Math.random() * G; d.y = G + Math.random() * G * .5; d.vx = d.vy = 0; }
+      logo.gone = false;
+    }
+    for (const d of dots) {
+      if (logo.hover && !reduceMotion && Math.random() < 0.025) { d.vx += (Math.random() - .5) * 1.4; d.vy += (Math.random() - .5) * 1.4; }
+      d.vx += (d.hx - d.x) * 0.06; d.vy += (d.hy - d.y) * 0.06;
+      d.vx *= 0.82; d.vy *= 0.82; d.x += d.vx; d.y += d.vy;
+    }
+  };
+  logo.draw = () => {
+    const css = cv.clientWidth, dpr = Math.min(2, devicePixelRatio || 1);
+    if (cv.width !== Math.round(css * dpr)) cv.width = cv.height = Math.round(css * dpr);
+    const s = cv.width / G, sel = card.getAttribute("aria-selected") === "true";
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    if (logo.gone) return;
+    for (const d of dots) {
+      ctx.fillStyle = `rgba(255,255,255,${d.b * (sel || logo.hover ? 1 : 0.5)})`;
+      ctx.fillRect(d.x * s + s * .1, d.y * s + s * .1, s * .8, s * .8);
+    }
+  };
+}
+cards.forEach(makeLogo);
+select(cards[0]);
+
+/* ---------------- the furnace scene ---------------- */
+const cv = document.getElementById("scene"), ctx = cv.getContext("2d");
+const heatEl = document.getElementById("heat"), degEl = document.getElementById("deg"), grabEl = document.getElementById("grab");
+const GRAV = 0.22, COL = 3, beltSpeed = 1.3;
+const BELT = 0, FLY = 1, COAL = 2, SPARK = 3, SMOKE = 4, DROP = 5, HELD = 6, LIE = 7, EMBER = 8, FEED = 9;
+let K = 1, Wd, Ht, ground, pile, manX, beltY, beltX0, beltX1, fx, fy, fw, fh, mouthTop, mouthBot, chX0, chX1, chTop, hopperX, hopperY, hm, gravel = [];
+const P = [];
+let t = 0, heat = 0;
+
+function layout() {
+  const dpr = Math.min(2, devicePixelRatio || 1);
+  Wd = innerWidth; Ht = innerHeight;
+  cv.width = Wd * dpr; cv.height = Ht * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const narrow = Wd < 700;
+  K = narrow ? 1 : Ht < 700 ? 1.15 : 1.4;
+  ground = Ht - 30;
+  const px0 = narrow ? 14 : 40, px1 = narrow ? 84 : 40 + 110 * K;
+  pile = { x0: px0, x1: px1, h: new Float32Array(Math.ceil((px1 - px0) / COL)) };
+  const n = pile.h.length;
+  for (let i = 0; i < n; i++) pile.h[i] = Math.max(0, 34 * K - Math.abs(i - n * 0.42) * (narrow ? 1.6 : 1.1));
+  manX = px1 + (narrow ? 8 : 10 * K);
+  beltY = ground - 27 * K;
+  beltX0 = manX + 34 * K;
+  fw = narrow ? 120 : 200; fh = narrow ? 100 : 124;
+  fx = Wd - fw - (narrow ? 16 : 60); fy = ground - fh;
+  mouthTop = fy + fh * 0.28; mouthBot = fy + fh * 0.82;
+  beltX1 = fx + (narrow ? 26 : 40);
+  chX1 = fx + fw - (narrow ? 20 : 34); chX0 = chX1 - (narrow ? 24 : 32);
+  chTop = fy - (narrow ? 70 : 110);
+  hopperX = px0 + (px1 - px0) * 0.42; hopperY = ground - (narrow ? 110 : 120 * K);
+  hm = new Float32Array(Math.ceil(fw / COL));
+  heatEl.style.left = fx + "px"; heatEl.style.top = (chTop - 6) + "px";
+  grabEl.style.left = Math.max(66, (px0 + px1) / 2 - 10) + "px"; grabEl.style.top = (ground - 40 * K - 26) + "px";
+  gravel = [];
+  for (let i = 0; i < Wd / 5; i++) { const s = Math.sin(i * 91.7) * 43758.5; const r = s - Math.floor(s); gravel.push([i * 5 + r * 4, ground + 4 + ((r * 977) % 1) * 18, .08 + r * .16]); }
+}
+
+/* ---------- the shoveler ---------- */
+// keyframes: hip height, torso lean (radians, <0 = left) and blade position (x right, y up), all in K units
+const KEYS = [
+  { p: 0.00, hip: 22, lean: -0.15, tx: -24, ty: 7 },
+  { p: 0.14, hip: 19, lean: -0.38, tx: -32, ty: 4 },   // reach
+  { p: 0.24, hip: 15, lean: -0.58, tx: -36, ty: 2 },   // drive the blade in
+  { p: 0.32, hip: 15, lean: -0.50, tx: -31, ty: 9 },   // scoop
+  { p: 0.46, hip: 21, lean: -0.08, tx: -15, ty: 20 },  // lift
+  { p: 0.58, hip: 19, lean: 0.14, tx: 2, ty: 24 },     // carry across
+  { p: 0.68, hip: 19, lean: 0.32, tx: 24, ty: 30 },    // throw
+  { p: 0.76, hip: 20, lean: 0.28, tx: 29, ty: 26 },    // follow-through
+  { p: 0.90, hip: 22, lean: 0.04, tx: 10, ty: 16 },
+  { p: 1.00, hip: 22, lean: -0.15, tx: -24, ty: 7 },
+];
+const REST = { hip: 23, lean: 0.06, tx: 16, ty: 1 };
+const WATCH = { hip: 23, lean: 0.02, tx: 15, ty: 1 };
+const smooth = x => x * x * (3 - 2 * x);
+function keyPose(ph) {
+  let a = KEYS[0], b = KEYS[1];
+  for (let i = 0; i < KEYS.length - 1; i++) if (ph >= KEYS[i].p && ph <= KEYS[i + 1].p) { a = KEYS[i]; b = KEYS[i + 1]; break; }
+  const u = smooth((ph - a.p) / (b.p - a.p || 1));
+  return { hip: a.hip + (b.hip - a.hip) * u, lean: a.lean + (b.lean - a.lean) * u, tx: a.tx + (b.tx - a.tx) * u, ty: a.ty + (b.ty - a.ty) * u };
+}
+const man = {
+  mode: "work", phase: 0, len: 156, cycles: 0, restAt: 4, restT: 0,
+  v: { hip: 22, lean: -0.15, tx: -24, ty: 7 }, vel: { hip: 0, lean: 0, tx: 0, ty: 0 },
+  head: -0.15, headVel: 0, carried: [], blink: 0, watchT: 0, cheer: 0,
+};
+const watching = () => held || man.watchT > 0;
+function joints() {
+  const v = man.v, side = v.tx >= 0 ? 1 : -1;
+  const breathe = Math.sin(t * 0.045) * 0.5;
+  const hip = [manX + v.lean * 7 * K, ground - v.hip * K];
+  const up = [Math.sin(v.lean), -Math.cos(v.lean)];
+  const spine = (19 + breathe * .6) * K;
+  const neck = [hip[0] + up[0] * spine, hip[1] + up[1] * spine];
+  const hu = [Math.sin(man.head), -Math.cos(man.head)];
+  const head = [neck[0] + hu[0] * 7 * K, neck[1] + hu[1] * 7 * K];
+  const shoulder = [neck[0] - up[0] * 2.5 * K, neck[1] - up[1] * 2.5 * K];
+  const tip = [manX + v.tx * K, ground - v.ty * K];
+  return { hip, neck, head, shoulder, tip, side };
+}
+function scoop(tip) {
+  const n = 12 + (Math.random() * 8 | 0);
+  for (let k = 0; k < n; k++) {
+    let best = -1, bh = 0.5;
+    for (let i = 0; i < pile.h.length; i++) {
+      const x = pile.x0 + i * COL;
+      if (Math.abs(x - tip[0]) < 22 * K && pile.h[i] > bh) { bh = pile.h[i]; best = i; }
+    }
+    if (best < 0) break;
+    pile.h[best] -= 0.9;
+    man.carried.push({ ox: (Math.random() - .5) * 9, oy: -Math.random() * 5 - 1, b: .55 + Math.random() * .35 });
+  }
+}
+function toss(tip) {
+  for (const c of man.carried) {
+    const x = tip[0] + c.ox, y = tip[1] + c.oy;
+    const tx = beltX0 + 16 + Math.random() * 50, ty = beltY - 1, T = 24 + Math.random() * 10;
+    P.push({ x, y, vx: (tx - x) / T, vy: (ty - y) / T - 0.5 * GRAV * T, s: FLY, b: c.b, r: 2.2 });
+  }
+  man.carried = [];
+}
+function updateMan() {
+  let tgt;
+  if (watching()) {
+    // stop and watch the player: shovel planted, leaning a touch toward the cursor
+    if (!held) man.watchT--;
+    if (man.cheer > 0) man.cheer--;
+    const toward = Math.max(-0.12, Math.min(0.12, (mx - manX) / 900));
+    tgt = { ...WATCH, lean: WATCH.lean + toward, hip: WATCH.hip - (man.cheer > 0 ? Math.abs(Math.sin(man.cheer * 0.35)) * 2 : 0) };
+    if (!watching()) { man.mode = "work"; man.phase = 0; }
+  } else if (man.mode === "work") {
+    const prev = man.phase;
+    man.phase += 1 / man.len;
+    if (man.phase >= 1) {
+      man.phase -= 1; man.cycles++;
+      man.len = 136 + Math.random() * 44;            // no two swings quite the same
+      if (man.cycles >= man.restAt && !held) { man.mode = "rest"; man.restT = 0; man.cycles = 0; man.restAt = 4 + (Math.random() * 4 | 0); }
+    }
+    tgt = keyPose(man.phase);
+    const tip = joints().tip;
+    if (prev < 0.32 && man.phase >= 0.32) { scoop(tip); sfx.scrape(); }
+    if (prev < 0.68 && man.phase >= 0.68) toss(tip);
+  } else {
+    tgt = REST;
+    if (++man.restT > 230) { man.mode = "work"; man.phase = 0; }
+  }
+  // springs give the body weight: the blade lags and overshoots a little
+  for (const k of ["hip", "lean", "tx", "ty"]) {
+    const stiff = k === "tx" || k === "ty" ? 0.14 : 0.2;
+    man.vel[k] += (tgt[k] - man.v[k]) * stiff; man.vel[k] *= 0.66; man.v[k] += man.vel[k];
+  }
+  // the head trails the torso
+  const lookTilt = watching() && mx > -1e3 ? Math.max(-0.35, Math.min(0.35, (mx - manX) / 500)) : 0;
+  man.headVel += (man.v.lean * 0.8 + lookTilt - man.head) * 0.1; man.headVel *= 0.78; man.head += man.headVel;
+  if (man.blink > 0) man.blink--; else if (Math.random() < 0.006) man.blink = 7;
+}
+
+/* ---------- sound: off until you turn it on ---------- */
+const sfx = (() => {
+  let ac = null, master, rumble, noise, lastClink = 0;
+  function noiseBuf() {
+    const b = ac.createBuffer(1, ac.sampleRate, ac.sampleRate), d = b.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; last = (last + 0.02 * w) / 1.02; d[i] = i % 2 ? w : last * 3.5; }
+    return b;
+  }
+  function burst(freq, q, dur, vol, type = "bandpass") {
+    if (!ac || ac.state !== "running") return;
+    const src = ac.createBufferSource(); src.buffer = noise;
+    const f = ac.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+    const g = ac.createGain(), now = ac.currentTime;
+    g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(vol, now + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    src.connect(f).connect(g).connect(master);
+    src.start(now, Math.random() * 0.8, dur + 0.05);
+  }
+  function start() {
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    noise = noiseBuf();
+    master = ac.createGain(); master.gain.value = 0.5; master.connect(ac.destination);
+    // low roar of the fire: looping noise through a low-pass, louder as it gets hotter
+    const src = ac.createBufferSource(); src.buffer = noise; src.loop = true;
+    const lp = ac.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 180;
+    rumble = ac.createGain(); rumble.gain.value = 0;
+    src.connect(lp).connect(rumble).connect(master); src.start();
+  }
+  return {
+    get on() { return !!ac && ac.state === "running"; },
+    async toggle() {
+      if (!ac) { start(); return true; }
+      if (ac.state === "running") { await ac.suspend(); return false; }
+      await ac.resume(); return true;
+    },
+    tick(heat) {
+      if (!this.on) return;
+      rumble.gain.setTargetAtTime(0.04 + Math.min(1, heat / 120) * 0.22, ac.currentTime, 0.3);
+      if (Math.random() < heat * 0.0009) burst(1800 + Math.random() * 2600, 6, 0.03 + Math.random() * 0.04, 0.25 + Math.random() * 0.3);
+    },
+    scrape() { burst(900 + Math.random() * 300, 1.2, 0.28, 0.16); },
+    clink() { if (!ac) return; const n = ac.currentTime; if (n - lastClink < 0.07) return; lastClink = n; burst(2600 + Math.random() * 1500, 9, 0.06, 0.12); },
+  };
+})();
+const soundBtn = document.getElementById("sound");
+soundBtn.addEventListener("click", async () => {
+  const on = await sfx.toggle();
+  soundBtn.textContent = on ? "sound on" : "sound off";
+  soundBtn.setAttribute("aria-pressed", on);
+});
+
+/* ---------- grabbing coal off the pile ---------- */
+let held = null, mx = -1e4, my = -1e4, lastMove = -1e9, grabbedOnce = false;
+const trail = [];
+function surfaceAt(x) {
+  const i = Math.floor((x - pile.x0) / COL);
+  return i >= 0 && i < pile.h.length ? ground - pile.h[i] : ground;
+}
+function overPile(x, y) { return x > pile.x0 - 4 && x < pile.x1 + 4 && y > surfaceAt(x) - 16 && y < ground + 8; }
+cv.addEventListener("pointerdown", e => {
+  if (!overPile(e.clientX, e.clientY)) return;
+  const parts = [];
+  const n = 9 + (Math.random() * 7 | 0);
+  for (let k = 0; k < n; k++) {
+    let best = -1, bh = 0.5;
+    for (let i = 0; i < pile.h.length; i++) {
+      const x = pile.x0 + i * COL;
+      if (Math.abs(x - e.clientX) < 14 && pile.h[i] > bh) { bh = pile.h[i]; best = i; }
+    }
+    if (best < 0) break;
+    pile.h[best] -= 0.9;
+    const p = { x: pile.x0 + best * COL, y: ground - bh, vx: 0, vy: 0, s: HELD, b: .55 + Math.random() * .4, r: 2.2, ox: (Math.random() - .5) * 9, oy: (Math.random() - .5) * 7 };
+    parts.push(p); P.push(p);
+  }
+  if (!parts.length) return;
+  held = parts; trail.length = 0;
+  try { cv.setPointerCapture(e.pointerId); } catch {}
+  cv.style.cursor = "grabbing";
+  grabbedOnce = true; grabEl.classList.remove("on");
+});
+cv.addEventListener("pointermove", e => {
+  mx = e.clientX; my = e.clientY; lastMove = t;
+  trail.push([mx, my, performance.now()]); if (trail.length > 8) trail.shift();
+  if (!held) cv.style.cursor = overPile(mx, my) ? "grab" : "default";
+});
+function release() {
+  if (!held) return;
+  // throw with the speed the pointer was moving over the last ~80 ms
+  let vx = 0, vy = 0;
+  const now = performance.now(), last = trail[trail.length - 1];
+  const first = trail.find(s => now - s[2] < 90) || last;
+  if (last && first && last !== first) { const dt = (last[2] - first[2]) || 16; vx = (last[0] - first[0]) / dt * 16.7; vy = (last[1] - first[1]) / dt * 16.7; }
+  const sp = Math.hypot(vx, vy), cap = 22;
+  if (sp > cap) { vx *= cap / sp; vy *= cap / sp; }
+  const batch = ++batchId;
+  for (const p of held) { p.s = FLY; p.user = true; p.batch = batch; p.vx = vx + (Math.random() - .5) * 1.2; p.vy = vy + (Math.random() - .5) * 1.2; }
+  held = null; cv.style.cursor = "grab";
+  man.watchT = 110;           // keeps watching while it flies
+}
+cv.addEventListener("pointerup", release);
+cv.addEventListener("pointercancel", release);
+addEventListener("pointerleave", () => { mx = my = -1e4; });
+setTimeout(() => { if (!grabbedOnce) grabEl.classList.add("on"); }, 2600);
+
+// your throw landed somewhere useful: he cheers and the counter ticks up
+let fed = +(localStorage.getItem("coalFed") || 0), lastNice = -1e9, batchId = 0;
+const counted = new Set();
+const fedEl = document.getElementById("fed");
+function showFed() { if (fed) fedEl.textContent = `you've fed the furnace ${fed} time${fed === 1 ? "" : "s"}`; }
+showFed();
+function nice(p) {
+  // each throw or fed logo counts once, however many of its pieces land
+  if (!counted.has(p.batch)) {
+    counted.add(p.batch);
+    fed++; try { localStorage.setItem("coalFed", fed); } catch {}
+    showFed();
+  }
+  if (t - lastNice < 45) return;
+  lastNice = t;
+  man.cheer = 46; man.watchT = Math.max(man.watchT, 70);
+}
+
+/* ---------- simulation ---------- */
+const inBox = (x, y) => x > fx && x < fx + fw && y > fy && y < fy + fh;
+function land(p) {
+  const c = Math.floor((p.x - pile.x0) / COL);
+  if (c >= 0 && c < pile.h.length) { pile.h[c] += 0.9; return true; }
+  return false;
+}
+function update() {
+  t++;
+  updateMan();
+
+  // hopper trickles coal back onto the pile
+  let total = 0; for (const h of pile.h) total += h;
+  if (total < pile.h.length * 24 * K * 0.85 && t % 3 === 0)
+    P.push({ x: hopperX + (Math.random() - .5) * 5, y: hopperY + 4, vx: (Math.random() - .5) * .3, vy: 0, s: DROP, b: .5 + Math.random() * .4, r: 2 });
+  // pile settles to its angle of repose
+  const H = pile.h;
+  for (let i = 0; i < H.length - 1; i++) {
+    const d = H[i] - H[i + 1];
+    if (d > 2.4) { H[i] -= 0.4; H[i + 1] += 0.4; } else if (d < -2.4) { H[i] += 0.4; H[i + 1] -= 0.4; }
+  }
+  if (H[0] > 2) H[0] -= 0.3;
+  if (H[H.length - 1] > 3) H[H.length - 1] -= 0.3;
+
+  let burning = 0;
+  for (let i = P.length - 1; i >= 0; i--) {
+    const p = P[i];
+    switch (p.s) {
+      case FEED: {
+        p.u += p.du;
+        if (p.u < 0) break;                       // staggered start, so they stream out
+        const u = Math.min(1, p.u), e = u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2, m = 1 - e;
+        p.x = m * m * p.sx + 2 * m * e * p.kx + e * e * p.ex;
+        p.y = m * m * p.sy + 2 * m * e * p.ky + e * e * p.ey;
+        if (u >= 1) { p.s = FLY; p.vx = beltSpeed * .5 + (Math.random() - .5) * .3; p.vy = .5 + Math.random(); }
+        break;
+      }
+      case HELD: {
+        const tx = mx + p.ox, ty = my + p.oy;
+        p.x += (tx - p.x) * 0.45; p.y += (ty - p.y) * 0.45;
+        break;
+      }
+      case DROP: {
+        p.vy += GRAV; p.x += p.vx; p.y += p.vy;
+        if (p.y >= surfaceAt(p.x)) { land(p); P.splice(i, 1); }
+        break;
+      }
+      case BELT: {
+        p.x += beltSpeed; p.y = beltY + p.oy;
+        if (p.x > beltX1) { p.s = FLY; p.vx = beltSpeed * 1.3; p.vy = 0; }
+        break;
+      }
+      case FLY: {
+        const px = p.x, py = p.y;
+        p.vy += GRAV; p.x += p.vx; p.y += p.vy;
+        // screen edges
+        if (p.x < 2) { p.x = 2; p.vx = Math.abs(p.vx) * .5; }
+        if (p.x > Wd - 2) { p.x = Wd - 2; p.vx = -Math.abs(p.vx) * .5; }
+        // lands on the belt from above
+        if (p.vy > 0 && py < beltY - 0.5 && p.y >= beltY - 1 && p.x > beltX0 && p.x < beltX1 - 4) {
+          p.s = BELT; p.oy = -1 - Math.random() * 4; p.y = beltY + p.oy;
+          if (p.user) nice(p);
+          break;
+        }
+        // chimney walls from outside or inside
+        if (p.y > chTop && p.y < fy) {
+          const crossL = (px < chX0) !== (p.x < chX0), crossR = (px < chX1) !== (p.x < chX1);
+          if (crossL || crossR) { p.x = px; p.vx *= -0.4; }
+        }
+        // furnace walls: only the mouth and the chimney let coal in
+        const wasIn = inBox(px, py), nowIn = inBox(p.x, p.y);
+        if (!wasIn && nowIn) {
+          const viaMouth = px <= fx && p.y > mouthTop && p.y < mouthBot;
+          const viaChimney = py <= fy && px > chX0 && px < chX1;
+          if (!viaMouth && !viaChimney) {
+            p.x = px; p.y = py;
+            if (px <= fx || px >= fx + fw) p.vx *= -0.4;
+            else { p.vy *= -0.3; p.vx *= 0.7; if (Math.abs(p.vy) < 1) { p.s = LIE; p.life = 300; } }
+          }
+        }
+        if (inBox(p.x, p.y)) {
+          if (p.x > fx + fw - 3) { p.x = fx + fw - 3; p.vx *= -0.4; }
+          if (p.x < fx + 3 && !(p.y > mouthTop && p.y < mouthBot)) { p.x = fx + 3; p.vx = Math.abs(p.vx) * .4; }
+          const c = Math.max(0, Math.min(hm.length - 1, (p.x - fx) / COL | 0));
+          const floor = fy + fh - 3 - hm[c];
+          if (p.y > floor) {
+            p.y = floor;
+            if (Math.abs(p.vy) > 1.2) { p.vy *= -0.25; p.vx *= 0.5; }
+            else {
+              let cc = c;
+              for (let k = 0; k < 3; k++) {
+                const l = cc > 0 ? hm[cc - 1] : 1e9, r = cc < hm.length - 1 ? hm[cc + 1] : 1e9;
+                if (l < hm[cc] - 2 && l <= r) cc--; else if (r < hm[cc] - 2) cc++; else break;
+              }
+              p.s = COAL; p.x = fx + cc * COL + COL / 2; p.y = fy + fh - 3 - hm[cc]; hm[cc] += 1.2;
+              p.col = cc; p.life = 120 + Math.random() * 360;
+              sfx.clink();
+              if (p.user) nice(p);
+            }
+          }
+        } else if (p.y >= ground - 1) {
+          if (land(p)) { P.splice(i, 1); break; }
+          p.y = ground - 1;
+          if (p.vy > 1.4) { p.vy *= -0.3; p.vx *= 0.6; } else { p.s = LIE; p.life = 300; }
+        }
+        break;
+      }
+      case LIE: {
+        if (--p.life <= 0) P.splice(i, 1); else p.b = Math.min(p.b, p.life / 120);
+        break;
+      }
+      case COAL: {
+        burning++;
+        if (Math.random() < Math.min(0.0025, heat * 0.00002)) {
+          P.push({ x: fx + 3, y: mouthTop + Math.random() * (mouthBot - mouthTop) * 0.8, vx: -0.8 - Math.random() * 1.6, vy: -0.6 - Math.random() * 1.2, s: EMBER, life: 40 + Math.random() * 40, b: 1, r: 1.5 });
+        }
+        if (--p.life <= 0) {
+          hm[p.col] = Math.max(0, hm[p.col] - 1.2);
+          P.splice(i, 1);
+          for (let k = 0; k < 6; k++) P.push({ x: p.x, y: p.y - 2, vx: (Math.random() - .5) * 1.5, vy: -0.5 - Math.random() * 1.5, s: SPARK, b: 1, r: 1.6 });
+        }
+        break;
+      }
+      case EMBER: {
+        p.vy += 0.07; p.vx *= 0.98; p.x += p.vx; p.y += p.vy;
+        p.b = Math.max(0, p.life / 60);
+        if (--p.life <= 0 || p.y > ground) P.splice(i, 1);
+        break;
+      }
+      case SPARK: {
+        p.vy -= 0.045; p.vx += (Math.random() - .5) * 0.35;
+        p.vx += ((chX0 + chX1) / 2 - p.x) * (p.y < fy + fh * 0.65 ? 0.002 : 0.0004);
+        p.vx *= 0.96; p.vy *= 0.97;
+        p.x += p.vx; p.y += p.vy;
+        if (p.y > fy) {
+          if (p.x < fx + 2) { p.x = fx + 2; p.vx = Math.abs(p.vx); }
+          if (p.x > fx + fw - 2) { p.x = fx + fw - 2; p.vx = -Math.abs(p.vx); }
+          if (p.y > fy + fh - 2) { p.y = fy + fh - 2; p.vy = -Math.abs(p.vy); }
+          if (p.y < fy + 2 && !(p.x > chX0 + 2 && p.x < chX1 - 2)) { p.y = fy + 2; p.vy = Math.abs(p.vy) * .3; }
+        } else if (p.y > chTop) {
+          if (p.x < chX0 + 2) { p.x = chX0 + 2; p.vx = Math.abs(p.vx); }
+          if (p.x > chX1 - 2) { p.x = chX1 - 2; p.vx = -Math.abs(p.vx); }
+        } else { p.s = SMOKE; p.life = 0; p.vy = -0.8 - Math.random() * .6; p.r = 1 + Math.random() * 1.3; }
+        break;
+      }
+      default: { // SMOKE: curls up and drifts left over the page; the cursor pushes it
+        p.life++;
+        const nz = Math.sin(p.y * 0.02 + t * 0.01) + Math.sin(p.x * 0.013 - t * 0.007);
+        p.vx += nz * 0.03 - 0.014; p.vy -= 0.004;
+        const dx = p.x - mx, dy = p.y - my, d2 = dx * dx + dy * dy;
+        if (d2 < 9000) { const f = (1 - d2 / 9000) * 0.9 / Math.sqrt(d2 + 1); p.vx += dx * f; p.vy += dy * f; }
+        p.vx *= 0.97; p.vy *= 0.985;
+        p.x += p.vx; p.y += p.vy;
+        p.b = Math.max(0, 0.7 - p.life / 560);
+        if (p.b <= 0 || p.y < -10) P.splice(i, 1);
+      }
+    }
+  }
+  heat += (burning - heat) * 0.02;
+  sfx.tick(heat);
+  for (const c of cards) c.logo && c.logo.step();
+}
+
+/* ---------- drawing ---------- */
+const dot = (x, y, r = 1.6) => ctx.fillRect(x - r / 2, y - r / 2, r, r);
+function dots(x0, y0, x1, y1, step = 2.2, r = 1.6, jit = 0.45) {
+  const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / step));
+  for (let i = 0; i <= n; i++) {
+    const k = i / n;
+    dot(x0 + (x1 - x0) * k + (Math.random() - .5) * jit, y0 + (y1 - y0) * k + (Math.random() - .5) * jit, r);
+  }
+}
+function line(x0, y0, x1, y1) { ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); }
+// two-bone limb: bends the joint toward `bendSide`
+function limb(a, b, len, bendSide) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1;
+  const h = Math.sqrt(Math.max(0, len * len - (d / 2) * (d / 2)));
+  let jx = (a[0] + b[0]) / 2 - dy / d * h * bendSide, jy = (a[1] + b[1]) / 2 + dx / d * h * bendSide;
+  dots(a[0], a[1], jx, jy); dots(jx, jy, b[0], b[1]);
+}
+
+function drawMan() {
+  const J = joints(), [tx, ty] = J.tip, [nx, ny] = J.neck;
+  ctx.fillStyle = "#fff";
+  // legs: feet planted, knees toward the work
+  for (const fo of [-6.5, 6.5]) limb(J.hip, [manX + fo * K, ground], 12.5 * K, -J.side);
+  dots(J.hip[0], J.hip[1], nx, ny);
+  // head, with an eye that watches the cursor when it's nearby
+  const [cx, cy] = J.head, R = 5.2 * K;
+  for (let a = 0; a < 6.28; a += 0.42 / K) dot(cx + Math.cos(a) * R + (Math.random() - .5) * .35, cy + Math.sin(a) * R + (Math.random() - .5) * .35);
+  let lx = J.side, ly = 0.15;
+  const near = t - lastMove < 150 && Math.hypot(mx - cx, my - cy) < 320;
+  if ((near || watching()) && mx > -1e3) { const d = Math.hypot(mx - cx, my - cy) || 1; lx = (mx - cx) / d; ly = (my - cy) / d; }
+  if (!man.blink) dot(cx + lx * R * 0.45, cy + ly * R * 0.45, 2);
+  // shovel: rigid shaft from the blade back past the hands
+  const dx = tx - nx, dy = ty - ny, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
+  ctx.fillStyle = "rgba(255,255,255,.75)";
+  dots(tx - ux * 42 * K, ty - uy * 42 * K, tx, ty, 2.6, 1.4, 0.15);
+  dots(tx - ux * 42 * K - uy * 3, ty - uy * 42 * K + ux * 3, tx - ux * 42 * K + uy * 3, ty - uy * 42 * K - ux * 3, 1.6, 1.4, 0.1); // grip
+  ctx.fillStyle = "#fff";
+  const px = -uy, py = ux;
+  dots(tx - px * 5 * K, ty - py * 5 * K, tx + px * 5 * K + ux * 2, ty + py * 5 * K + uy * 2, 1.5, 1.9, 0.15);
+  // hands on the shaft; when resting one hand wipes his brow
+  const h1 = [tx - ux * 34 * K, ty - uy * 34 * K];
+  let h2 = [tx - ux * 18 * K, ty - uy * 18 * K];
+  if (man.cheer > 0) {
+    const up = Math.abs(Math.sin(man.cheer * 0.35));
+    h2 = [cx + J.side * 7 * K, cy - (8 + up * 6) * K];
+  } else if (man.mode === "rest" && !watching()) {
+    const w = man.restT > 50 && man.restT < 160 ? Math.sin((man.restT - 50) / 110 * Math.PI) : 0;
+    const brow = [cx + J.side * 2 * K + Math.sin(man.restT * 0.3) * 2.5 * K, cy - 2 * K];
+    h2 = [h2[0] + (brow[0] - h2[0]) * w, h2[1] + (brow[1] - h2[1]) * w];
+  }
+  limb(J.shoulder, h1, 11 * K, J.side);
+  limb(J.shoulder, h2, 11 * K, J.side);
+  for (const c of man.carried) { ctx.fillStyle = `rgba(255,255,255,${c.b})`; dot(tx + c.ox * 0.8 * K, ty + c.oy * K - 1, 2.2); }
+}
+
+function drawPile() {
+  for (let i = 0; i < pile.h.length; i++) {
+    const x = pile.x0 + i * COL + 1.5, h = pile.h[i];
+    for (let y = 0; y < h; y += 2.6) {
+      const s = Math.sin(i * 12.9898 + y * 78.233) * 43758.5453, r = s - Math.floor(s);
+      ctx.fillStyle = `rgba(255,255,255,${0.3 + r * 0.55})`;
+      dot(x + (r - .5) * 1.4, ground - 1.5 - y, 2);
+    }
+  }
+}
+
+function draw() {
+  ctx.clearRect(0, 0, Wd, Ht);
+  // ground and gravel
+  ctx.fillStyle = "rgba(255,255,255,.28)"; ctx.fillRect(0, ground, Wd, 1);
+  for (const [x, y, a] of gravel) { ctx.fillStyle = `rgba(255,255,255,${a})`; ctx.fillRect(x, y, 1.2, 1.2); }
+
+  // firebox glow
+  const g = Math.min(1, heat / 120), flick = g * (0.85 + Math.random() * 0.15);
+  const grad = ctx.createRadialGradient(fx + fw / 2, fy + fh, 8, fx + fw / 2, fy + fh, fh * 1.25);
+  grad.addColorStop(0, `rgba(255,255,255,${0.26 * flick})`); grad.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.fillStyle = grad; ctx.fillRect(fx, fy, fw, fh);
+  // light spilling out of the mouth onto the ground
+  const spill = ctx.createRadialGradient(fx, ground, 2, fx, ground, 90);
+  spill.addColorStop(0, `rgba(255,255,255,${0.1 * flick})`); spill.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.fillStyle = spill; ctx.fillRect(fx - 90, ground - 60, 90, 60);
+
+  // furnace body and chimney
+  ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.beginPath();
+  line(fx, fy, chX0, fy); line(chX1, fy, fx + fw, fy);
+  line(fx + fw, fy, fx + fw, ground); line(fx, fy, fx, mouthTop); line(fx, mouthBot, fx, ground);
+  line(chX0, fy, chX0, chTop); line(chX1, fy, chX1, chTop); line(chX0 - 6, chTop, chX1 + 6, chTop);
+  line(fx - 7, mouthTop, fx + 1, mouthTop); line(fx - 7, mouthBot, fx + 1, mouthBot);   // door frame
+  ctx.stroke();
+  ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.lineWidth = 1; ctx.beginPath();
+  line(chX0, chTop + 12, chX1, chTop + 12); line(chX0, fy - 14, chX1, fy - 14);        // chimney bands
+  line(fx - 4, fy - 4, fx + fw + 4, fy - 4);                                            // cap
+  ctx.stroke();
+  // rivets
+  ctx.fillStyle = "rgba(255,255,255,.3)";
+  for (let x = fx + 8; x < fx + fw - 4; x += 12) { if (x < chX0 - 2 || x > chX1 + 2) dot(x, fy + 5, 1.4); }
+  for (let y = fy + 14; y < ground - 6; y += 12) dot(fx + fw - 5, y, 1.4);
+  // mouth glow on the frame edges
+  ctx.fillStyle = `rgba(255,255,255,${0.15 + 0.6 * flick})`;
+  ctx.fillRect(fx - 1, mouthTop + 2, 1.5, mouthBot - mouthTop - 4);
+
+  // belt on legs, rollers with turning spokes, moving ticks
+  ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.lineWidth = 1; ctx.beginPath();
+  line(beltX0, beltY, beltX1, beltY); line(beltX0, beltY + 7, beltX1, beltY + 7);
+  for (let x = beltX0 + 30; x < fx - 14; x += 140) { line(x, beltY + 7, x - 8, ground); line(x, beltY + 7, x + 8, ground); line(x - 5, ground - 14, x + 5, ground - 14); }
+  ctx.stroke();
+  ctx.fillStyle = "rgba(255,255,255,.5)";
+  const off = (t * beltSpeed) % 14;
+  for (let x = beltX0 + off; x < beltX1; x += 14) ctx.fillRect(x, beltY + 2.5, 4, 2);
+  const ang = t * beltSpeed / 3.5;
+  ctx.strokeStyle = "rgba(255,255,255,.75)";
+  for (const rx of [beltX0, beltX1]) {
+    ctx.beginPath(); ctx.arc(rx, beltY + 3.5, 3.5, 0, 7);
+    line(rx - Math.cos(ang) * 3.5, beltY + 3.5 - Math.sin(ang) * 3.5, rx + Math.cos(ang) * 3.5, beltY + 3.5 + Math.sin(ang) * 3.5);
+    ctx.stroke();
+  }
+
+  // hopper over the pile
+  ctx.strokeStyle = "rgba(255,255,255,.6)"; ctx.beginPath();
+  line(hopperX - 18, hopperY - 16, hopperX - 4, hopperY); line(hopperX + 18, hopperY - 16, hopperX + 4, hopperY);
+  line(hopperX - 18, hopperY - 16, hopperX - 18, hopperY - 70); line(hopperX + 18, hopperY - 16, hopperX + 18, hopperY - 70);
+  ctx.stroke();
+
+  drawPile();
+  drawMan();
+
+  for (const p of P) {
+    let b = p.b;
+    if (p.s === COAL) b = 0.35 + 0.65 * Math.max(0, Math.sin(t * 0.15 + p.x)) * Math.min(1, p.life / 120 + .3);
+    ctx.fillStyle = `rgba(255,255,255,${b})`;
+    dot(p.x, p.y, p.r);
+  }
+  degEl.textContent = String(Math.round(heat * 9.5)).padStart(4, "0") + "°";
+  for (const c of cards) c.logo && c.logo.draw();
+}
+
+/* fixed 60 Hz simulation, so it runs the same on any monitor */
+function warm(n) { for (let k = 0; k < n; k++) update(); }
+layout(); warm(1500);
+let rt;
+addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { P.length = 0; man.carried = []; held = null; layout(); warm(700); }, 120); });
+const STEP = 1000 / 60;
+let last = performance.now(), acc = 0;
+function loop(now) {
+  acc += Math.min(250, now - last); last = now;
+  let n = 0;
+  while (acc >= STEP && n < 5) { update(); acc -= STEP; n++; }
+  if (n === 5) acc = 0;
+  draw();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
